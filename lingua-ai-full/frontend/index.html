@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LinguaAI – Machine Translation Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+</head>
+<body>
+
+  <div class="bg-grid"></div>
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+
+  <!-- Spinner overlay -->
+  <div class="spinner-overlay" id="spinner-overlay">
+    <div class="spinner-box">
+      <div class="spinner-ring"></div>
+      <p class="spinner-msg" id="spinner-msg">Processing…</p>
+      <div class="progress-bar-wrap" id="spinner-progress-wrap" style="display:none">
+        <div class="progress-bar" id="spinner-progress-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-wrapper">
+
+    <header class="header">
+      <div class="logo">
+        <span class="logo-icon">⬡</span>
+        <span class="logo-text">Lingua<span class="accent">AI</span></span>
+      </div>
+      <p class="tagline">Multimodal Machine Translation · NLP Project</p>
+      <div id="engine-badge" class="engine-badge" style="display:none"></div>
+    </header>
+
+    <nav class="tab-nav">
+      <button class="tab-btn active" data-tab="text">✦ Text</button>
+      <button class="tab-btn" data-tab="speech">◉ Speech</button>
+      <button class="tab-btn" data-tab="image">◈ Image</button>
+      <button class="tab-btn" data-tab="document">◧ Document</button>
+      <button class="tab-btn" data-tab="backtranslate">↺ Back</button>
+      <button class="tab-btn" data-tab="bleu">⊕ BLEU</button>
+      <button class="tab-btn" data-tab="history">◎ History</button>
+    </nav>
+
+    <!-- TEXT TAB -->
+    <div class="tab-panel active" id="tab-text">
+      <div class="lang-bar">
+        <select id="text-src-lang" class="lang-select"><option value="auto">Auto Detect</option></select>
+        <button class="swap-btn" id="swap-btn">⇄</button>
+        <select id="text-tgt-lang" class="lang-select"></select>
+      </div>
+      <div class="detected-banner" id="text-detected" style="display:none"></div>
+      <div class="translate-grid">
+        <div class="box-wrap">
+          <label class="box-label">Source Text</label>
+          <textarea id="source-text" class="text-box" placeholder="Type or paste text here…" rows="7"></textarea>
+          <div class="box-actions">
+            <span id="char-count" class="char-count">0 chars</span>
+            <button class="icon-btn" id="clear-text-btn">✕ Clear</button>
+            <button class="icon-btn" id="speak-source-btn">🔊 Listen</button>
+          </div>
+        </div>
+        <div class="box-wrap">
+          <label class="box-label">Translation</label>
+          <textarea id="translated-text" class="text-box" placeholder="Translation appears here…" rows="7" readonly></textarea>
+          <div class="box-actions">
+            <button class="icon-btn" id="copy-btn">⧉ Copy</button>
+            <button class="icon-btn" id="speak-translated-btn">🔊 Listen</button>
+          </div>
+        </div>
+      </div>
+      <div class="center-row">
+        <button class="primary-btn" id="translate-text-btn">Translate ›</button>
+        <div id="text-status" class="status-msg"></div>
+      </div>
+    </div>
+
+    <!-- SPEECH TAB -->
+    <div class="tab-panel" id="tab-speech">
+      <div class="lang-bar single">
+        <label class="box-label">Target Language</label>
+        <select id="speech-tgt-lang" class="lang-select"></select>
+      </div>
+      <div class="speech-center">
+        <div class="mic-ring" id="mic-ring">
+          <button class="mic-btn" id="mic-btn">🎙</button>
+        </div>
+        <p class="mic-hint" id="mic-hint">Click the mic and speak</p>
+      </div>
+      <div class="result-block" id="speech-result" style="display:none">
+        <div class="result-row"><span class="result-label">You said:</span><p id="speech-original" class="result-text"></p></div>
+        <div class="detected-banner" id="speech-detected" style="display:none"></div>
+        <div class="result-row"><span class="result-label">Translation:</span><p id="speech-translated" class="result-text accent-text"></p></div>
+        <div class="box-actions" style="margin-top:8px">
+          <button class="icon-btn" id="speak-speech-btn">🔊 Speak</button>
+          <button class="icon-btn" id="copy-speech-btn">⧉ Copy</button>
+        </div>
+      </div>
+      <div id="speech-status" class="status-msg"></div>
+    </div>
+
+    <!-- IMAGE TAB -->
+    <div class="tab-panel" id="tab-image">
+      <div class="lang-bar single">
+        <label class="box-label">Target Language</label>
+        <select id="image-tgt-lang" class="lang-select"></select>
+      </div>
+      <div class="upload-zone" id="image-drop-zone">
+        <input type="file" id="image-file" accept="image/*" hidden/>
+        <div class="upload-icon">◈</div>
+        <p class="upload-title">Drop an image or click to upload</p>
+        <p class="upload-sub">PNG, JPG, BMP, TIFF supported</p>
+        <button class="secondary-btn" onclick="document.getElementById('image-file').click()">Choose Image</button>
+      </div>
+      <div id="image-preview-wrap" style="display:none" class="preview-wrap">
+        <img id="image-preview" class="img-preview" alt="preview"/>
+      </div>
+      <div class="center-row">
+        <button class="primary-btn" id="translate-image-btn" style="display:none">Extract &amp; Translate ›</button>
+      </div>
+      <div id="image-status" class="status-msg"></div>
+      <div id="image-result" style="display:none" class="result-block">
+        <div class="result-row"><span class="result-label">Extracted Text:</span><p id="image-extracted" class="result-text mono"></p></div>
+        <div class="detected-banner" id="image-detected" style="display:none"></div>
+        <div class="result-row"><span class="result-label">Translation:</span><p id="image-translated" class="result-text accent-text"></p></div>
+        <div class="box-actions" style="margin-top:8px">
+          <button class="icon-btn" id="copy-image-btn">⧉ Copy Translation</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DOCUMENT TAB -->
+    <div class="tab-panel" id="tab-document">
+      <div class="lang-bar single">
+        <label class="box-label">Target Language</label>
+        <select id="doc-tgt-lang" class="lang-select"></select>
+      </div>
+      <div class="upload-zone" id="doc-drop-zone">
+        <input type="file" id="doc-file" accept=".txt,.pdf,.docx" hidden/>
+        <div class="upload-icon">◧</div>
+        <p class="upload-title">Drop a document or click to upload</p>
+        <p class="upload-sub">TXT, PDF, DOCX supported</p>
+        <button class="secondary-btn" onclick="document.getElementById('doc-file').click()">Choose File</button>
+      </div>
+      <div id="doc-info" class="file-info" style="display:none"></div>
+      <div class="center-row">
+        <button class="primary-btn" id="translate-doc-btn" style="display:none">Translate Document ›</button>
+      </div>
+      <div id="doc-status" class="status-msg"></div>
+      <div id="doc-result" style="display:none" class="result-block">
+        <div class="detected-banner" id="doc-detected" style="display:none"></div>
+        <div class="result-row">
+          <span class="result-label">Translated Document:</span>
+          <textarea id="doc-translated" class="text-box" rows="8" readonly></textarea>
+        </div>
+        <div class="center-row" style="margin-top:12px">
+          <button class="secondary-btn" id="download-doc-btn">⬇ Download .txt</button>
+          <button class="icon-btn" id="copy-doc-btn">⧉ Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ BACK-TRANSLATION TAB ═══════════════ -->
+    <div class="tab-panel" id="tab-backtranslate">
+      <p class="bleu-intro">
+        Back-translation translates your text <strong>A → B → A</strong> (roundtrip). 
+        It measures how much meaning is preserved after translation and back. 
+        A high similarity score means the translation engine understood the text correctly.
+        This is a standard NLP research evaluation technique.
+      </p>
+
+      <div class="lang-bar">
+        <div style="display:flex;flex-direction:column;gap:4px;flex:1">
+          <label class="box-label">Source Language</label>
+          <select id="bt-src-lang" class="lang-select"></select>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+          <label class="box-label">Via</label>
+          <div style="font-size:1.4rem;color:var(--accent)">↺</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;flex:1">
+          <label class="box-label">Translate Via (middle language)</label>
+          <select id="bt-via-lang" class="lang-select"></select>
+        </div>
+      </div>
+
+      <div class="box-wrap" style="margin-bottom:16px">
+        <label class="box-label">Text to back-translate</label>
+        <textarea id="bt-source" class="text-box" placeholder="Type your sentence here. It will be translated to the middle language, then back to the source language…" rows="4"></textarea>
+      </div>
+
+      <div class="center-row">
+        <button class="primary-btn" id="bt-btn">Run Back-Translation ↺</button>
+        <div id="bt-status" class="status-msg"></div>
+      </div>
+
+      <!-- Results -->
+      <div id="bt-result" style="display:none" class="bt-result-wrap">
+
+        <!-- Flow diagram -->
+        <div class="bt-flow">
+          <div class="bt-flow-box bt-original">
+            <span class="bt-flow-label">Original</span>
+            <p id="bt-show-original" class="bt-flow-text"></p>
+            <span class="bt-lang-tag" id="bt-show-src-lang"></span>
+          </div>
+          <div class="bt-arrow">→</div>
+          <div class="bt-flow-box bt-forward">
+            <span class="bt-flow-label">Forward translation</span>
+            <p id="bt-show-forward" class="bt-flow-text"></p>
+            <span class="bt-lang-tag" id="bt-show-via-lang"></span>
+          </div>
+          <div class="bt-arrow">→</div>
+          <div class="bt-flow-box bt-backward">
+            <span class="bt-flow-label">Back translation</span>
+            <p id="bt-show-backward" class="bt-flow-text"></p>
+            <span class="bt-lang-tag" id="bt-show-src-lang2"></span>
+          </div>
+        </div>
+
+        <!-- Scores -->
+        <div class="bt-scores">
+          <div class="bt-score-card">
+            <div class="bt-score-label">Similarity Score</div>
+            <div class="bt-score-num" id="bt-similarity">—</div>
+            <div class="bt-score-sub" id="bt-preservation">—</div>
+            <div class="bt-bar-wrap"><div class="bt-bar-fill" id="bt-sim-bar"></div></div>
+          </div>
+          <div class="bt-score-card" id="bt-bleu-card">
+            <div class="bt-score-label">BLEU Score</div>
+            <div class="bt-score-num" id="bt-bleu-num">—</div>
+            <div class="bt-score-sub" id="bt-bleu-label">—</div>
+            <div class="bt-bar-wrap"><div class="bt-bar-fill" id="bt-bleu-bar"></div></div>
+          </div>
+          <div class="bt-score-card">
+            <div class="bt-score-label">Engine used</div>
+            <div class="bt-engine-text" id="bt-engine-fwd">—</div>
+            <div class="bt-score-label" style="margin-top:8px">Back engine</div>
+            <div class="bt-engine-text" id="bt-engine-bck">—</div>
+          </div>
+        </div>
+
+        <!-- Interpretation -->
+        <div class="bt-interpretation" id="bt-interp"></div>
+
+        <!-- Copy result -->
+        <div class="box-actions" style="margin-top:12px">
+          <button class="icon-btn" id="copy-bt-btn">⧉ Copy back-translated text</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BLEU TAB -->
+    <div class="tab-panel" id="tab-bleu">
+      <p class="bleu-intro">
+        BLEU (Bilingual Evaluation Understudy) measures how close a machine translation
+        is to a human reference translation. Score ranges from 0 (worst) to 100 (best).
+      </p>
+      <div class="translate-grid">
+        <div class="box-wrap">
+          <label class="box-label">Reference Translation (human / correct)</label>
+          <textarea id="bleu-reference" class="text-box" placeholder="Paste the correct / expected translation here…" rows="5"></textarea>
+        </div>
+        <div class="box-wrap">
+          <label class="box-label">Hypothesis (machine translation output)</label>
+          <textarea id="bleu-hypothesis" class="text-box" placeholder="Paste the machine-translated text here…" rows="5"></textarea>
+        </div>
+      </div>
+      <div class="center-row">
+        <button class="primary-btn" id="calc-bleu-btn">Calculate BLEU ›</button>
+        <button class="secondary-btn" id="autofill-bleu-btn">⬆ Use last translation</button>
+      </div>
+      <div id="bleu-status" class="status-msg"></div>
+      <div id="bleu-result" style="display:none" class="bleu-result-card">
+        <div class="bleu-score-row">
+          <div class="bleu-score-big" id="bleu-score-num">0</div>
+          <div class="bleu-score-meta">
+            <span class="bleu-label" id="bleu-label-text">—</span>
+            <span class="bleu-sub" id="bleu-interp">—</span>
+          </div>
+        </div>
+        <div class="bleu-bar-wrap"><div class="bleu-bar-fill" id="bleu-bar"></div></div>
+        <div class="bleu-tokens" id="bleu-tokens"></div>
+      </div>
+    </div>
+
+    <!-- HISTORY TAB -->
+    <div class="tab-panel" id="tab-history">
+      <div class="history-header">
+        <div id="stats-bar" class="stats-bar">Loading…</div>
+        <div class="history-actions">
+          <a class="secondary-btn small-btn" href="http://localhost:5000/history/export" download>⬇ Export CSV</a>
+          <button class="danger-btn" id="clear-history-btn">✕ Clear All</button>
+        </div>
+      </div>
+      <div id="history-list" class="history-list">
+        <p class="empty-msg">Loading history…</p>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="footer">
+    LinguaAI · Helsinki-NLP + MyMemory API + Tesseract.js · NLP Project
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
